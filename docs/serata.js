@@ -1,10 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
-const configReady = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"]
+const configReady = ["apiKey", "authDomain", "databaseURL", "projectId", "appId", "recaptchaSiteKey"]
   .every((key) => String(firebaseConfig[key] || "").trim());
 
 const el = {
@@ -316,6 +317,10 @@ async function start() {
 
   try {
     const app = initializeApp(firebaseConfig);
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(firebaseConfig.recaptchaSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
     const auth = getAuth(app);
     state.db = getDatabase(app);
     const credential = await signInAnonymously(auth);
