@@ -84,6 +84,14 @@ Per attivarla:
 8. In App Check, osserva prima le richieste e poi applica l'enforcement a Realtime Database (e Authentication se disponibile nel progetto). Senza la site key l'app resta disabilitata.
 9. Fai commit e push: la pagina `serata.html` sarà pubblicata insieme al catalogo.
 
+Per pubblicare le regole del database da Google Cloud Shell:
+
+```sh
+git clone https://github.com/michel-98/Catalog.git
+cd Catalog
+firebase deploy --only database --project catalog-michel98
+```
+
 La configurazione web Firebase e la site key reCAPTCHA sono visibili nel sito e non sono password: la protezione dipende dalle regole del database e da App Check. Non inserire mai chiavi service-account, la secret key reCAPTCHA o altre credenziali private nel frontend. reCAPTCHA ha una quota no-cost; non collegare un account di fatturazione né passare al piano Blaze. Se la quota gratuita termina, le verifiche possono essere limitate invece di generare addebiti.
 
 ## Attribuzione
