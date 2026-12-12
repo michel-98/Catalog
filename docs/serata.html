@@ -30,6 +30,27 @@
     </section>
 
     <section class="match-panel" id="setupPanel">
+      <div class="room-options" id="roomOptions">
+        <label class="option-field" for="contentType">
+          <span>Contenuto</span>
+          <select class="input select" id="contentType">
+            <option value="all">Film e serie TV</option>
+            <option value="m">Solo film</option>
+            <option value="s">Solo serie TV</option>
+          </select>
+        </label>
+        <label class="option-field" for="contentLanguage">
+          <span>Lingua catalogo</span>
+          <select class="input select" id="contentLanguage">
+            <option value="all">Tutte</option>
+            <option value="IT">Italiano (IT)</option>
+            <option value="FR">Francese (FR)</option>
+            <option value="EN">Inglese (EN)</option>
+            <option value="AR">Arabo (AR)</option>
+          </select>
+        </label>
+        <p class="option-note">Queste preferenze valgono per entrambi nella stanza.</p>
+      </div>
       <div class="setup-actions">
         <button class="btn-primary" id="createRoom" type="button">Crea una stanza</button>
         <span class="setup-or">oppure</span>
@@ -51,6 +72,7 @@
         <div>
           <p class="field-label">Stanza condivisa</p>
           <div class="room-code-row"><code id="roomCode"></code><button class="btn-ghost" id="copyRoom" type="button">Copia link</button></div>
+          <p class="room-preferences" id="roomPreferences"></p>
         </div>
         <button class="btn-ghost" id="leaveRoom" type="button">Esci</button>
       </div>
@@ -72,6 +94,7 @@
             <h3 id="title"></h3>
             <p class="swipe-meta" id="meta"></p>
             <p class="swipe-genre" id="genre"></p>
+            <p class="swipe-description" id="description" hidden></p>
           </div>
         </article>
         <div class="swipe-actions">

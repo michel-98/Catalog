@@ -4,13 +4,17 @@
     ".write": false,
     "rooms": {
       "$room": {
-        ".write": "auth != null && !data.exists() && newData.child('createdAt').isNumber() && newData.child('members').child('owner').val() == auth.uid && !newData.child('members').child('guest').exists() && !newData.child('matches').exists() && !newData.child('userVotes').exists()",
+        ".write": "auth != null && !data.exists() && newData.child('createdAt').isNumber() && newData.child('members').child('owner').val() == auth.uid && !newData.child('members').child('guest').exists() && newData.child('preferences').exists() && (newData.child('preferences').child('type').val() == 'all' || newData.child('preferences').child('type').val() == 'm' || newData.child('preferences').child('type').val() == 's') && (newData.child('preferences').child('language').val() == 'all' || newData.child('preferences').child('language').val() == 'IT' || newData.child('preferences').child('language').val() == 'FR' || newData.child('preferences').child('language').val() == 'EN' || newData.child('preferences').child('language').val() == 'AR') && !newData.child('matches').exists() && !newData.child('userVotes').exists()",
         "members": {
           ".read": "auth != null && (data.child('owner').val() == auth.uid || data.child('guest').val() == auth.uid)",
           "guest": {
             ".write": "auth != null && root.child('rooms').child($room).child('members').child('owner').exists() && root.child('rooms').child($room).child('members').child('owner').val() != auth.uid && ((!data.exists() && !root.child('rooms').child($room).child('members').child('guest').exists()) || data.val() == auth.uid)",
             ".validate": "newData.val() == auth.uid"
           }
+        },
+        "preferences": {
+          ".read": "auth != null && (root.child('rooms').child($room).child('members').child('owner').val() == auth.uid || root.child('rooms').child($room).child('members').child('guest').val() == auth.uid)",
+          ".validate": "(newData.child('type').val() == 'all' || newData.child('type').val() == 'm' || newData.child('type').val() == 's') && (newData.child('language').val() == 'all' || newData.child('language').val() == 'IT' || newData.child('language').val() == 'FR' || newData.child('language').val() == 'EN' || newData.child('language').val() == 'AR')"
         },
         "userVotes": {
           "$uid": {

@@ -12,10 +12,14 @@ const el = {
   configHelp: $("configHelp"),
   setupStatus: $("setupStatus"),
   createRoom: $("createRoom"),
+  roomOptions: $("roomOptions"),
+  contentType: $("contentType"),
+  contentLanguage: $("contentLanguage"),
   joinForm: $("joinForm"),
   roomInput: $("roomInput"),
   roomPanel: $("roomPanel"),
   roomCode: $("roomCode"),
+  roomPreferences: $("roomPreferences"),
   copyRoom: $("copyRoom"),
   leaveRoom: $("leaveRoom"),
   roomStatus: $("roomStatus"),
@@ -29,6 +33,7 @@ const el = {
   title: $("title"),
   meta: $("meta"),
   genre: $("genre"),
+  description: $("description"),
   dislike: $("dislike"),
   like: $("like"),
   deckProgress: $("deckProgress"),
@@ -45,7 +50,7 @@ const state = {
   series: [],
   items: [],
   deck: [],
-  deckCode: "",
+  deckKey: "",
   current: null,
   busy: false,
   unsubscribers: [],
@@ -98,11 +103,17 @@ async function loadCatalog() {
 }
 
 function orderedItems() {
-  if (state.deckCode !== state.code) {
+  const preferences = state.room?.preferences || {};
+  const type = preferences.type || "all";
+  const language = preferences.language || "all";
+  const deckKey = `${state.code}:${type}:${language}`;
+  if (state.deckKey !== deckKey) {
     state.deck = state.items
+      .filter((item) => (type === "all" || item.t === type)
+        && (language === "all" || item.country === language))
       .map((item) => ({ ...item, _key: itemKey(item), _rank: stableHash(`${state.code}:${itemKey(item)}`) }))
       .sort((a, b) => a._rank - b._rank);
-    state.deckCode = state.code;
+    state.deckKey = deckKey;
   }
   return state.deck;
 }
@@ -158,6 +169,16 @@ function renderCurrent() {
   renderMatches();
 
   const guestPresent = Boolean(state.room.members?.guest);
+  const preferences = state.room.preferences || { type: "all", language: "all" };
+  const typeLabel = { all: "Film e serie TV", m: "Solo film", s: "Solo serie TV" }[preferences.type] || "Film e serie TV";
+  const languageLabel = {
+    all: "Tutte le lingue",
+    IT: "Italiano (IT)",
+    FR: "Francese (FR)",
+    EN: "Inglese (EN)",
+    AR: "Arabo (AR)",
+  }[preferences.language] || "Tutte le lingue";
+  el.roomPreferences.textContent = `${typeLabel} · ${languageLabel}`;
   status(
     el.roomStatus,
     guestPresent
@@ -184,6 +205,8 @@ function renderCurrent() {
   el.title.textContent = selected.cn || selected.name || "Titolo";
   el.meta.textContent = [selected.year, selected.country].filter(Boolean).join(" · ");
   el.genre.textContent = selected.genre || selected.cat || "";
+  el.description.textContent = selected.overview || "";
+  el.description.hidden = !selected.overview;
   el.deckProgress.textContent = `${Object.keys(ownVotes).length.toLocaleString("it-IT")} votati da te`;
 }
 
@@ -194,7 +217,7 @@ function stopRoomListeners() {
 
 function listenToRoom() {
   stopRoomListeners();
-  state.room = { members: {}, matches: {}, userVotes: {} };
+  state.room = { members: {}, matches: {}, userVotes: {}, preferences: { type: "all", language: "all" } };
 
   const listen = (path, key, fallback = {}) => {
     state.unsubscribers.push(onValue(ref(state.db, roomPath(...path)), (snapshot) => {
@@ -203,6 +226,7 @@ function listenToRoom() {
     }, (error) => status(el.roomStatus, error.message || "Errore nel leggere la stanza.", true)));
   };
   listen(["members"], "members");
+  listen(["preferences"], "preferences");
   state.unsubscribers.push(onValue(ref(state.db, roomPath("userVotes", state.uid)), (snapshot) => {
     state.room.userVotes = { [state.uid]: snapshot.val() || {} };
     renderCurrent();
@@ -210,7 +234,7 @@ function listenToRoom() {
   listen(["matches"], "matches");
 }
 
-async function openRoom(code, create = false) {
+async function openRoom(code, create = false, preferences = null) {
   const cleanCode = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (cleanCode.length < 8 || cleanCode.length > 10) {
     throw new Error("Il codice stanza non è valido.");
@@ -222,6 +246,7 @@ async function openRoom(code, create = false) {
     await set(ref(state.db, roomPath()), {
       createdAt: Date.now(),
       members: { owner: state.uid },
+      preferences: preferences || { type: "all", language: "all" },
     });
   } else {
     await set(ref(state.db, roomPath("members", "guest")), state.uid);
@@ -230,6 +255,7 @@ async function openRoom(code, create = false) {
   el.roomCode.textContent = state.code;
   el.roomInput.value = state.code;
   el.setupPanel.hidden = true;
+  el.roomOptions.hidden = true;
   el.roomPanel.hidden = false;
   el.matchesSection.hidden = true;
   el.swipeStage.hidden = true;
@@ -274,6 +300,7 @@ function leaveRoom() {
   history.replaceState(null, "", url);
   el.roomPanel.hidden = true;
   el.setupPanel.hidden = false;
+  el.roomOptions.hidden = false;
   status(el.setupStatus, "Puoi creare una stanza o entrare con un codice.");
 }
 
@@ -304,7 +331,10 @@ async function start() {
 el.createRoom.addEventListener("click", async () => {
   try {
     status(el.setupStatus, "Creo la stanza…");
-    await openRoom(makeRoomCode(), true);
+    await openRoom(makeRoomCode(), true, {
+      type: el.contentType.value,
+      language: el.contentLanguage.value,
+    });
   } catch (error) {
     status(el.setupStatus, error.message || "Non sono riuscito a creare la stanza.", true);
   }
