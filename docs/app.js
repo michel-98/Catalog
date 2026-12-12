@@ -606,12 +606,6 @@
     el.country.addEventListener('change', scrollToResults);
     el.genre.addEventListener('change', scrollToResults);
     document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', scrollToResults));
-    // On mobile, after changing a select/radio/checkbox, scroll to results for feedback
-    const scrollToResults = () => { if (window.matchMedia('(max-width: 980px)').matches) { const r = document.querySelector('.results-bar'); if (r) r.scrollIntoView({block:'start', behavior:'smooth'}); } };
-    el.category.addEventListener('change', scrollToResults);
-    el.country.addEventListener('change', scrollToResults);
-    el.genre.addEventListener('change', scrollToResults);
-    document.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener('change', scrollToResults));
     el.btnMore.addEventListener('click', () => render());
 
     el.viewGrid.addEventListener('click', () => setView('grid', true));
