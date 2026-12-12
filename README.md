@@ -17,26 +17,25 @@ In **Settings → Pages**, selezionare **Deploy from a branch**, il branch `main
 
 ## Aggiornamento automatico
 
-La workflow `.github/workflows/refresh-catalog.yml` parte il giorno 1 di ogni mese alle 06:00 UTC. Si può avviare anche da **Actions → Refresh catalogue → Run workflow**; il parametro `tmdb_limit` limita il numero di titoli storici incompleti processati per tipo (default manuale: 10).
+Su Windows, registra l'attività pianificata eseguendo una volta PowerShell:
 
-La workflow usa un runner GitHub-hosted `ubuntu-latest`. Il provider del server deve consentire le connessioni dai runner GitHub Actions; se restituisce `HTTP 407`, l'aggiornamento si interrompe senza modificare il catalogo.
-
-Creare il repository secret `CREDENTIALS_JSON` in **Settings → Secrets and variables → Actions**. Il valore deve essere un JSON con URL base del server, credenziali e chiave TMDB:
-
-```json
-{
-  "url": "https://server.example:8080",
-  "code": "CODICE_ACCOUNT",
-  "psw": "PASSWORD_ACCOUNT",
-  "tmdb_key": "CHIAVE_TMDB"
-}
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/register_windows_task.ps1
 ```
 
-Il secret viene letto in memoria dal runner e non è scritto nei file della repository. La workflow committa solo `docs/data/*.json`; export grezzi, credenziali e cache non vengono pubblicati.
+L'attività parte il giorno 1 di ogni mese alle 06:00 e anche all'accesso Windows. All'accesso, lo script salta l'aggiornamento se l'ultimo completamento riuscito è avvenuto negli ultimi 30 giorni. Le credenziali sono conservate in `%LOCALAPPDATA%\CatalogRefresh\credentials.json`, fuori dalla repository; la cartella è esclusa dal versionamento. Il PC deve essere acceso e connesso a Internet.
+
+L'attività recupera tutti i nuovi titoli e fino a 1.000 titoli storici incompleti per tipo a ogni esecuzione. Per avviare manualmente una prova con un batch piccolo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/scheduled_refresh.ps1 -Force -TmdbLimit 10
+```
+
+I dati vengono inviati al branch `main` tramite `git push`; Git deve essere autenticato con l'account GitHub che ha accesso alla repository.
 
 ## Aggiornamento locale
 
-Impostare la variabile d'ambiente `CREDENTIALS_JSON` con la stessa struttura JSON ed eseguire:
+Per eseguire un aggiornamento locale manualmente, impostare `CREDENTIALS_JSON` con un JSON contenente `url`, `code`, `psw` e `tmdb_key`, poi eseguire:
 
 ```sh
 python tools/refresh_catalog.py

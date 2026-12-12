@@ -257,8 +257,13 @@ def select_tmdb_candidates(current, previous, limit):
 
 
 def refresh_kind(kind, cats_action, items_action, previous, key):
-    categories = category_map(api_call(BASE_URL, USERNAME, PASSWORD, cats_action))
-    source = api_call(BASE_URL, USERNAME, PASSWORD, items_action)
+    try:
+        categories = category_map(api_call(BASE_URL, USERNAME, PASSWORD, cats_action))
+        source = api_call(BASE_URL, USERNAME, PASSWORD, items_action)
+    except HTTPError as exc:
+        raise SystemExit(f"Catalog API request failed (HTTP {exc.code}).") from None
+    except Exception as exc:  # noqa: BLE001
+        raise SystemExit(f"Catalog API request failed ({type(exc).__name__}).") from None
     source = source if isinstance(source, list) else []
     current = []
     seen = set()
