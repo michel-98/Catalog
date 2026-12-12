@@ -19,9 +19,20 @@ function Write-Log([string]$Message) {
 }
 
 function Invoke-Git([string[]]$Arguments) {
-    & git -C $Repo @Arguments 2>&1 | ForEach-Object { Write-Log "$_" }
-    if ($LASTEXITCODE -ne 0) {
-        throw "git $($Arguments -join ' ') failed with exit code $LASTEXITCODE"
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $output = & git -C $Repo @Arguments 2>&1
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousPreference
+    }
+    foreach ($line in $output) {
+        Write-Log "$line"
+    }
+    if ($exitCode -ne 0) {
+        throw "git $($Arguments -join ' ') failed with exit code $exitCode"
     }
 }
 
