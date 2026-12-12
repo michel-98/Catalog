@@ -4,7 +4,7 @@
     ".write": false,
     "rooms": {
       "$room": {
-        ".write": "auth != null && !data.exists() && newData.child('createdAt').isNumber() && newData.child('members').numChildren() == 1 && newData.child('members').child('owner').val() == auth.uid && !newData.child('members').child('guest').exists() && newData.child('matches').numChildren() == 0 && newData.child('userVotes').numChildren() == 0",
+        ".write": "auth != null && !data.exists() && newData.child('createdAt').isNumber() && newData.child('members').child('owner').val() == auth.uid && !newData.child('members').child('guest').exists() && !newData.child('matches').exists() && !newData.child('userVotes').exists()",
         "members": {
           ".read": "auth != null && (data.child('owner').val() == auth.uid || data.child('guest').val() == auth.uid)",
           "guest": {

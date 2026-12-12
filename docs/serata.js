@@ -222,7 +222,6 @@ async function openRoom(code, create = false) {
     await set(ref(state.db, roomPath()), {
       createdAt: Date.now(),
       members: { owner: state.uid },
-      matches: {},
     });
   } else {
     await set(ref(state.db, roomPath("members", "guest")), state.uid);
