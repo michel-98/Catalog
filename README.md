@@ -78,13 +78,13 @@ Per attivarla:
 2. Abilita **Authentication → Anonymous**.
 3. In **Authentication → Settings → Authorized domains**, aggiungi `michel-98.github.io`.
 4. Crea un **Realtime Database** nella regione europea; apri **Rules** e pubblica il contenuto aggiornato di `firebase/database.rules.json`.
-5. In **App Check**, registra la Web App con reCAPTCHA v3 e registra il dominio `michel-98.github.io`. Tieni la secret key reCAPTCHA nella console, mai nel repository.
+5. In **App Check**, registra la Web App con reCAPTCHA Enterprise e registra il dominio `michel-98.github.io`. Tieni la secret key reCAPTCHA nella console, mai nel repository.
 6. Copia la **site key pubblica** reCAPTCHA in `recaptchaSiteKey` dentro `docs/firebase-config.js`; non è la secret key.
 7. Registra una Web App Firebase e verifica che `apiKey`, `authDomain`, `databaseURL`, `projectId` e `appId` siano corretti in `docs/firebase-config.js`.
 8. In App Check, osserva prima le richieste e poi applica l'enforcement a Realtime Database (e Authentication se disponibile nel progetto). Senza la site key l'app resta disabilitata.
 9. Fai commit e push: la pagina `serata.html` sarà pubblicata insieme al catalogo.
 
-La configurazione web Firebase e la site key reCAPTCHA sono visibili nel sito e non sono password: la protezione dipende dalle regole del database e da App Check. Non inserire mai chiavi service-account, la secret key reCAPTCHA o altre credenziali private nel frontend. Il piano Spark ha quote gratuite e limiti di utilizzo; se vengono superati, le richieste possono essere limitate, ma senza billing account non parte una fatturazione automatica.
+La configurazione web Firebase e la site key reCAPTCHA sono visibili nel sito e non sono password: la protezione dipende dalle regole del database e da App Check. Non inserire mai chiavi service-account, la secret key reCAPTCHA o altre credenziali private nel frontend. reCAPTCHA ha una quota no-cost; non collegare un account di fatturazione né passare al piano Blaze. Se la quota gratuita termina, le verifiche possono essere limitate invece di generare addebiti.
 
 ## Attribuzione
 

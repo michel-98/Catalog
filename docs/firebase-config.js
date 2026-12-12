@@ -6,5 +6,5 @@ export const firebaseConfig = {
   databaseURL: "https://catalog-michel98-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "catalog-michel98",
   appId: "1:125285116164:web:75f3e96ab22ad21cda4851",
-  recaptchaSiteKey: "",
+  recaptchaSiteKey: "6LfNl0UuAAAAAE3m6C13VIaz9u6CXH-55dzZPwmc",
 };
