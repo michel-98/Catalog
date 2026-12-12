@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
+import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js";
 import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -306,6 +306,9 @@ function leaveRoom() {
 }
 
 async function start() {
+  el.createRoom.disabled = true;
+  el.roomInput.disabled = true;
+  el.joinForm.querySelector("button").disabled = true;
   if (!configReady) {
     el.configHelp.hidden = false;
     el.createRoom.disabled = true;
@@ -317,14 +320,18 @@ async function start() {
 
   try {
     const app = initializeApp(firebaseConfig);
-    initializeAppCheck(app, {
+    const appCheck = initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(firebaseConfig.recaptchaSiteKey),
       isTokenAutoRefreshEnabled: true,
     });
+    await getToken(appCheck, true);
     const auth = getAuth(app);
     state.db = getDatabase(app);
     const credential = await signInAnonymously(auth);
     state.uid = credential.user.uid;
+    el.createRoom.disabled = false;
+    el.roomInput.disabled = false;
+    el.joinForm.querySelector("button").disabled = false;
     status(el.setupStatus, "Pronto. Crea una stanza o inserisci il codice ricevuto.");
     const roomFromUrl = new URLSearchParams(location.search).get("room");
     if (roomFromUrl) await openRoom(roomFromUrl, false);

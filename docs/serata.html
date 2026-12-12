@@ -52,12 +52,12 @@
         <p class="option-note">Queste preferenze valgono per entrambi nella stanza.</p>
       </div>
       <div class="setup-actions">
-        <button class="btn-primary" id="createRoom" type="button">Crea una stanza</button>
+        <button class="btn-primary" id="createRoom" type="button" disabled>Crea una stanza</button>
         <span class="setup-or">oppure</span>
         <form id="joinForm" class="join-form">
           <label for="roomInput" class="sr-only">Codice stanza</label>
-          <input class="input" id="roomInput" type="text" inputmode="text" maxlength="10" placeholder="Codice stanza" autocomplete="off" spellcheck="false">
-          <button class="btn-secondary" type="submit">Entra</button>
+          <input class="input" id="roomInput" type="text" inputmode="text" maxlength="10" placeholder="Codice stanza" autocomplete="off" spellcheck="false" disabled>
+          <button class="btn-secondary" type="submit" disabled>Entra</button>
         </form>
       </div>
       <p class="match-status" id="setupStatus" role="status" aria-live="polite">Connessione al servizio in corso…</p>
