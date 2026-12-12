@@ -9,7 +9,7 @@ Catalogo web statico e mobile-first per cercare film e serie TV. Non include can
 - Aggiornamento automatico mensile dei dati.
 - Arricchimento TMDB dei **nuovi** film e delle **nuove** serie, più una quota limitata di titoli storici senza genere: generi, anno, voto TMDB, durata e descrizione.
 
-Le informazioni TMDB vengono richieste per i nuovi titoli e per quelli senza genere che non sono già stati verificati. La workflow mensile limita il recupero dei titoli storici incompleti a 1.000 per tipo; tutte le nuove aggiunte e i tentativi falliti restano prioritari. In questo modo non viene interrogato l'intero catalogo a ogni esecuzione.
+Le informazioni TMDB vengono richieste per i nuovi titoli e per quelli senza genere che non sono già stati verificati. Il task mensile limita il recupero dei titoli storici incompleti a 1.000 per tipo; tutte le nuove aggiunte e i tentativi falliti restano prioritari. In questo modo non viene interrogato l'intero catalogo a ogni esecuzione.
 
 ## Pubblicazione su GitHub Pages
 
@@ -61,6 +61,20 @@ python -m http.server 8000 -d docs
 ```
 
 Aprire `http://localhost:8000`.
+
+## Serata insieme (solo piano gratuito)
+
+La pagina `docs/serata.html` usa **Firebase Realtime Database sul piano Spark** per le stanze e i voti. Non usa SQL Connect, Cloud SQL, Cloud Functions o il piano Blaze. Il database conserva i voti separatamente per partecipante; le regole pubblicate in `firebase/database.rules.json` consentono di leggere solo i propri voti e di creare un match solo quando entrambi hanno votato sì.
+
+Per attivarla:
+
+1. Crea un progetto Firebase scegliendo il piano **Spark** e non collegare un account di fatturazione.
+2. Abilita **Authentication → Anonymous**.
+3. Crea un **Realtime Database** nella regione europea; apri la sezione **Rules** e pubblica il contenuto di `firebase/database.rules.json`.
+4. Registra una Web App Firebase e copia `apiKey`, `authDomain`, `databaseURL`, `projectId` e `appId` in `docs/firebase-config.js`.
+5. Fai commit e push: la pagina `serata.html` sarà pubblicata insieme al catalogo.
+
+La configurazione web Firebase è visibile nel sito e non è una password: la protezione dei dati dipende dalle regole del database. Non inserire mai chiavi service-account o credenziali private nel frontend. Il piano Spark ha quote gratuite e limiti di utilizzo; se vengono superati, le richieste possono essere limitate, ma senza billing account non parte una fatturazione automatica.
 
 ## Attribuzione
 

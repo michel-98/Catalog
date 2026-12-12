@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serata insieme — Film & Serie TV</title>
+  <meta name="description" content="Scegli insieme a un'altra persona cosa guardare.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="serata.css">
+</head>
+<body>
+  <header class="site-header match-header">
+    <a class="brand match-brand" href="index.html">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8M10 8l5 2.5-5 2.5V8z" fill="currentColor"/></svg>
+      </div>
+      <div>
+        <p class="eyebrow">Scelta a due</p>
+        <h1>Serata <span class="amp">&</span> film</h1>
+      </div>
+    </a>
+    <a class="meta-pill meta-pill-link" href="index.html">← Torna al catalogo</a>
+  </header>
+
+  <main class="match-main">
+    <section class="match-intro">
+      <p class="match-kicker">Due persone · una scelta</p>
+      <h2>Fate swipe. Trovate il match.</h2>
+      <p>Create una stanza e condividete il link. Un titolo compare tra i match solo quando entrambi lo scegliete.</p>
+    </section>
+
+    <section class="match-panel" id="setupPanel">
+      <div class="setup-actions">
+        <button class="btn-primary" id="createRoom" type="button">Crea una stanza</button>
+        <span class="setup-or">oppure</span>
+        <form id="joinForm" class="join-form">
+          <label for="roomInput" class="sr-only">Codice stanza</label>
+          <input class="input" id="roomInput" type="text" inputmode="text" maxlength="10" placeholder="Codice stanza" autocomplete="off" spellcheck="false">
+          <button class="btn-secondary" type="submit">Entra</button>
+        </form>
+      </div>
+      <p class="match-status" id="setupStatus" role="status" aria-live="polite">Connessione al servizio in corso…</p>
+      <div class="config-help" id="configHelp" hidden>
+        <strong>Configurazione Firebase da completare</strong>
+        <p>Serve un progetto Firebase Spark con Realtime Database e accesso anonimo abilitato. Incolla la configurazione Web pubblica in <code>docs/firebase-config.js</code> e applica le regole in <code>firebase/database.rules.json</code>.</p>
+      </div>
+    </section>
+
+    <section class="room-panel" id="roomPanel" hidden>
+      <div class="room-toolbar">
+        <div>
+          <p class="field-label">Stanza condivisa</p>
+          <div class="room-code-row"><code id="roomCode"></code><button class="btn-ghost" id="copyRoom" type="button">Copia link</button></div>
+        </div>
+        <button class="btn-ghost" id="leaveRoom" type="button">Esci</button>
+      </div>
+      <p class="match-status" id="roomStatus" role="status" aria-live="polite"></p>
+
+      <section class="matches-section" id="matchesSection" hidden>
+        <div class="matches-heading">
+          <div><p class="match-kicker">Scelti da entrambi</p><h3>I vostri match</h3></div>
+          <span class="match-count" id="matchCount">0</span>
+        </div>
+        <div class="matches-list" id="matchesList"></div>
+      </section>
+
+      <div class="swipe-stage" id="swipeStage" hidden>
+        <article class="swipe-card" id="swipeCard">
+          <div class="swipe-poster" id="swipePoster"></div>
+          <div class="swipe-details">
+            <div class="swipe-badges"><span class="type-badge" id="typeBadge"></span><span class="rating-badge" id="ratingBadge"></span></div>
+            <h3 id="title"></h3>
+            <p class="swipe-meta" id="meta"></p>
+            <p class="swipe-genre" id="genre"></p>
+          </div>
+        </article>
+        <div class="swipe-actions">
+          <button class="swipe-choice dislike" id="dislike" type="button" aria-label="Non mi piace" title="Non mi piace">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>No</span>
+          </button>
+          <p class="swipe-hint">O usa le frecce ← / →</p>
+          <button class="swipe-choice like" id="like" type="button" aria-label="Mi piace" title="Mi piace">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Sì</span>
+          </button>
+        </div>
+        <p class="deck-progress" id="deckProgress"></p>
+      </div>
+
+      <div class="deck-empty" id="deckEmpty" hidden>
+        <h3>Hai votato tutti i titoli</h3>
+        <p>Se l’altra persona mette “Sì” su uno degli stessi titoli, lo vedrete nei match.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Le scelte restano associate alla stanza e non vengono pubblicate nel catalogo.</p>
+    <p class="footer-muted">Servizio realtime su Firebase Spark; il catalogo resta su GitHub Pages.</p>
+  </footer>
+  <script type="module" src="serata.js"></script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const $ = (id) => document.getElementById(id);
+const configReady = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"]
+  .every((key) => String(firebaseConfig[key] || "").trim());
+
+const el = {
+  setupPanel: $("setupPanel"),
+  configHelp: $("configHelp"),
+  setupStatus: $("setupStatus"),
+  createRoom: $("createRoom"),
+  joinForm: $("joinForm"),
+  roomInput: $("roomInput"),
+  roomPanel: $("roomPanel"),
+  roomCode: $("roomCode"),
+  copyRoom: $("copyRoom"),
+  leaveRoom: $("leaveRoom"),
+  roomStatus: $("roomStatus"),
+  matchesSection: $("matchesSection"),
+  matchesList: $("matchesList"),
+  matchCount: $("matchCount"),
+  swipeStage: $("swipeStage"),
+  swipePoster: $("swipePoster"),
+  typeBadge: $("typeBadge"),
+  ratingBadge: $("ratingBadge"),
+  title: $("title"),
+  meta: $("meta"),
+  genre: $("genre"),
+  dislike: $("dislike"),
+  like: $("like"),
+  deckProgress: $("deckProgress"),
+  deckEmpty: $("deckEmpty"),
+};
+
+const state = {
+  auth: null,
+  db: null,
+  uid: "",
+  code: "",
+  room: null,
+  movies: [],
+  series: [],
+  items: [],
+  deck: [],
+  deckCode: "",
+  current: null,
+  busy: false,
+  unsubscribers: [],
+};
+
+function status(target, message, isError = false) {
+  target.textContent = message;
+  target.classList.toggle("error", isError);
+}
+
+function safeText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]);
+}
+
+function makeRoomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+}
+
+function itemKey(item) {
+  return `${item.t}_${item.id}`;
+}
+
+function stableHash(value) {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+async function loadCatalog() {
+  if (state.items.length) return;
+  status(el.roomStatus, "Caricamento film e serie…");
+  const [movieResponse, seriesResponse] = await Promise.all([
+    fetch("data/movies.json"),
+    fetch("data/series.json"),
+  ]);
+  if (!movieResponse.ok || !seriesResponse.ok) {
+    throw new Error("Non riesco a caricare il catalogo.");
+  }
+  const [movies, series] = await Promise.all([movieResponse.json(), seriesResponse.json()]);
+  state.movies = movies;
+  state.series = series;
+  state.items = movies.concat(series).filter((item) => item.id);
+}
+
+function orderedItems() {
+  if (state.deckCode !== state.code) {
+    state.deck = state.items
+      .map((item) => ({ ...item, _key: itemKey(item), _rank: stableHash(`${state.code}:${itemKey(item)}`) }))
+      .sort((a, b) => a._rank - b._rank);
+    state.deckCode = state.code;
+  }
+  return state.deck;
+}
+
+function roomPath(...parts) {
+  return ["rooms", state.code, ...parts].join("/");
+}
+
+function matchesForRoom() {
+  const members = state.room?.members || {};
+  const guest = members.guest;
+  const owner = members.owner;
+  return Object.keys(state.room?.matches || {})
+    .filter((key) => state.room.matches[key] === true)
+    .map((key) => state.items.find((item) => itemKey(item) === key))
+    .filter(Boolean);
+}
+
+function renderMatches() {
+  const matches = matchesForRoom();
+  el.matchesSection.hidden = matches.length === 0;
+  el.matchCount.textContent = String(matches.length);
+  el.matchesList.innerHTML = matches.map((item) => {
+    const cover = String(item.cover || "").trim();
+    const media = cover
+      ? `<img src="${safeText(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="${safeText(item.cn || item.name)}">`
+      : `<div class="match-placeholder">${safeText(item.cn || item.name)}</div>`;
+    const details = [item.year, item.t === "m" ? "Film" : "Serie TV"].filter(Boolean).join(" · ");
+    return `<article class="match-item">${media}<div class="match-item-copy"><strong>${safeText(item.cn || item.name)}</strong><span>${safeText(details)}</span></div></article>`;
+  }).join("");
+  installPosterFallbacks(el.matchesList);
+}
+
+function installPosterFallbacks(container) {
+  container.querySelectorAll("img[data-fallback]").forEach((image) => {
+    image.addEventListener("error", () => {
+      const fallback = document.createElement("div");
+      fallback.className = "match-placeholder";
+      fallback.textContent = image.dataset.fallback || "Copertina non disponibile";
+      image.replaceWith(fallback);
+    }, { once: true });
+  });
+}
+
+function renderCurrent() {
+  if (!state.room || !state.uid) return;
+  const ownVotes = state.room.userVotes?.[state.uid] || {};
+  const deck = orderedItems();
+  const selected = deck.find((item) => !Object.prototype.hasOwnProperty.call(ownVotes, item._key));
+  state.current = selected || null;
+  el.swipeStage.hidden = !selected;
+  el.deckEmpty.hidden = Boolean(selected);
+  renderMatches();
+
+  const guestPresent = Boolean(state.room.members?.guest);
+  status(
+    el.roomStatus,
+    guestPresent
+      ? "L’altra persona è nella stanza. Fate swipe: i match appariranno qui."
+      : "Stanza creata. Condividi il link; l’altra persona deve ancora entrare.",
+  );
+  if (!selected) return;
+
+  const cover = String(selected.cover || "").trim();
+  el.swipePoster.innerHTML = cover
+    ? `<img src="${safeText(cover)}" alt="" fetchpriority="high" referrerpolicy="no-referrer" data-fallback="${safeText(selected.cn || selected.name)}">`
+    : `<div class="poster-placeholder">${safeText(selected.cn || selected.name)}</div>`;
+  const poster = el.swipePoster.querySelector("img[data-fallback]");
+  if (poster) {
+    poster.addEventListener("error", () => {
+      const fallback = document.createElement("div");
+      fallback.className = "poster-placeholder";
+      fallback.textContent = poster.dataset.fallback || "Copertina non disponibile";
+      poster.replaceWith(fallback);
+    }, { once: true });
+  }
+  el.typeBadge.textContent = selected.t === "m" ? "Film" : "Serie TV";
+  el.ratingBadge.textContent = selected.r || selected.tmdbRating || "";
+  el.title.textContent = selected.cn || selected.name || "Titolo";
+  el.meta.textContent = [selected.year, selected.country].filter(Boolean).join(" · ");
+  el.genre.textContent = selected.genre || selected.cat || "";
+  el.deckProgress.textContent = `${Object.keys(ownVotes).length.toLocaleString("it-IT")} votati da te`;
+}
+
+function stopRoomListeners() {
+  for (const unsubscribe of state.unsubscribers) unsubscribe();
+  state.unsubscribers = [];
+}
+
+function listenToRoom() {
+  stopRoomListeners();
+  state.room = { members: {}, matches: {}, userVotes: {} };
+
+  const listen = (path, key, fallback = {}) => {
+    state.unsubscribers.push(onValue(ref(state.db, roomPath(...path)), (snapshot) => {
+      state.room[key] = snapshot.val() || fallback;
+      renderCurrent();
+    }, (error) => status(el.roomStatus, error.message || "Errore nel leggere la stanza.", true)));
+  };
+  listen(["members"], "members");
+  state.unsubscribers.push(onValue(ref(state.db, roomPath("userVotes", state.uid)), (snapshot) => {
+    state.room.userVotes = { [state.uid]: snapshot.val() || {} };
+    renderCurrent();
+  }, (error) => status(el.roomStatus, error.message || "Errore nel leggere i tuoi voti.", true)));
+  listen(["matches"], "matches");
+}
+
+async function openRoom(code, create = false) {
+  const cleanCode = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (cleanCode.length < 8 || cleanCode.length > 10) {
+    throw new Error("Il codice stanza non è valido.");
+  }
+
+  state.code = cleanCode;
+  await loadCatalog();
+  if (create) {
+    await set(ref(state.db, roomPath()), {
+      createdAt: Date.now(),
+      members: { owner: state.uid },
+      matches: {},
+    });
+  } else {
+    await set(ref(state.db, roomPath("members", "guest")), state.uid);
+  }
+
+  el.roomCode.textContent = state.code;
+  el.roomInput.value = state.code;
+  el.setupPanel.hidden = true;
+  el.roomPanel.hidden = false;
+  el.matchesSection.hidden = true;
+  el.swipeStage.hidden = true;
+  el.deckEmpty.hidden = true;
+  const url = new URL(location.href);
+  url.searchParams.set("room", state.code);
+  history.replaceState(null, "", url);
+  listenToRoom();
+}
+
+async function vote(liked) {
+  if (!state.current || state.busy) return;
+  state.busy = true;
+  el.like.disabled = true;
+  el.dislike.disabled = true;
+  const current = state.current;
+  try {
+    await set(ref(state.db, roomPath("userVotes", state.uid, current._key)), Boolean(liked));
+    if (liked) {
+      try {
+        await set(ref(state.db, roomPath("matches", current._key)), true);
+      } catch {
+        // The match write is denied until the other participant also likes it.
+      }
+    }
+  } catch (error) {
+    status(el.roomStatus, error.message || "Non sono riuscito a salvare il voto.", true);
+  } finally {
+    state.busy = false;
+    el.like.disabled = false;
+    el.dislike.disabled = false;
+  }
+}
+
+function leaveRoom() {
+  stopRoomListeners();
+  state.code = "";
+  state.room = null;
+  state.current = null;
+  const url = new URL(location.href);
+  url.searchParams.delete("room");
+  history.replaceState(null, "", url);
+  el.roomPanel.hidden = true;
+  el.setupPanel.hidden = false;
+  status(el.setupStatus, "Puoi creare una stanza o entrare con un codice.");
+}
+
+async function start() {
+  if (!configReady) {
+    el.configHelp.hidden = false;
+    el.createRoom.disabled = true;
+    el.roomInput.disabled = true;
+    el.joinForm.querySelector("button").disabled = true;
+    status(el.setupStatus, "Firebase non è ancora configurato.");
+    return;
+  }
+
+  try {
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    state.db = getDatabase(app);
+    const credential = await signInAnonymously(auth);
+    state.uid = credential.user.uid;
+    status(el.setupStatus, "Pronto. Crea una stanza o inserisci il codice ricevuto.");
+    const roomFromUrl = new URLSearchParams(location.search).get("room");
+    if (roomFromUrl) await openRoom(roomFromUrl, false);
+  } catch (error) {
+    status(el.setupStatus, error.message || "Connessione Firebase non riuscita.", true);
+  }
+}
+
+el.createRoom.addEventListener("click", async () => {
+  try {
+    status(el.setupStatus, "Creo la stanza…");
+    await openRoom(makeRoomCode(), true);
+  } catch (error) {
+    status(el.setupStatus, error.message || "Non sono riuscito a creare la stanza.", true);
+  }
+});
+
+el.joinForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    status(el.setupStatus, "Entro nella stanza…");
+    await openRoom(el.roomInput.value, false);
+  } catch (error) {
+    status(el.setupStatus, error.message || "Non sono riuscito a entrare nella stanza.", true);
+  }
+});
+
+el.copyRoom.addEventListener("click", async () => {
+  const link = new URL(location.href);
+  link.searchParams.set("room", state.code);
+  try {
+    await navigator.clipboard.writeText(link.toString());
+    status(el.roomStatus, "Link copiato. Invialo all’altra persona.");
+  } catch {
+    status(el.roomStatus, link.toString());
+  }
+});
+
+el.leaveRoom.addEventListener("click", leaveRoom);
+el.like.addEventListener("click", () => vote(true));
+el.dislike.addEventListener("click", () => vote(false));
+const swipeCard = $("swipeCard");
+let swipeStart = null;
+swipeCard.addEventListener("pointerdown", (event) => {
+  if (state.busy || event.target.closest("button")) return;
+  swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  swipeCard.setPointerCapture(event.pointerId);
+});
+swipeCard.addEventListener("pointermove", (event) => {
+  if (!swipeStart || event.pointerId !== swipeStart.id) return;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    swipeCard.style.transform = `translateX(${dx}px) rotate(${Math.max(-12, Math.min(12, dx / 20))}deg)`;
+  }
+});
+swipeCard.addEventListener("pointerup", (event) => {
+  if (!swipeStart || event.pointerId !== swipeStart.id) return;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  swipeStart = null;
+  swipeCard.style.transform = "";
+  if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy)) vote(dx > 0);
+});
+swipeCard.addEventListener("pointercancel", () => {
+  swipeStart = null;
+  swipeCard.style.transform = "";
+});
+document.addEventListener("keydown", (event) => {
+  if (el.roomPanel.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "ArrowLeft") vote(false);
+  if (event.key === "ArrowRight") vote(true);
+});
+
+start();
