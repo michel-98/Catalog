@@ -20,6 +20,11 @@ DATA = ROOT / "docs" / "data"
 YEAR_RE = re.compile(r"\b(19[2-9]\d|20[0-4]\d)\b")
 COUNTRY_RE = re.compile(r"^\s*\|\s*([A-Za-z]{2,3})\s*\|\s*")
 QUALITY_RE = re.compile(r"\b(4K|2160P|UHD|FHD|1080P?|720P?|SD|480P?|HEVC|H\.?265|H\.?264|X265|X264)\b", re.I)
+DEFAULT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                  "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+}
 LANG_RE = re.compile(
     r"\b(MULTI|ITA|ENG|FRA|DEU|GER|ESP|SPA|RUS|POR|ARA|TUR|POL|NLD|SWE|HIN|JPN|KOR|CHI|VOSTFR|VOST|SUB)\b",
     re.I,
@@ -30,7 +35,7 @@ def request_json(url, *, headers=None, timeout=60, retries=4):
     last_error = None
     for attempt in range(retries):
         try:
-            req = Request(url, headers=headers or {"Accept": "application/json"})
+            req = Request(url, headers=headers or DEFAULT_HEADERS)
             with urlopen(req, timeout=timeout) as response:
                 return json.loads(response.read().decode("utf-8-sig"))
         except HTTPError as exc:
