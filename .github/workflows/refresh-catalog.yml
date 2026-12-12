@@ -31,6 +31,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check runner proxy configuration
+        run: |
+          python -c "import urllib.request; p=urllib.request.getproxies(); print('Runner proxy configured:', bool(p)); print('Proxy protocols:', ','.join(sorted(p)) or 'none')"
+
       - name: Refresh titles and enrich new or incomplete entries
         env:
           CREDENTIALS_JSON: ${{ secrets.CREDENTIALS_JSON }}

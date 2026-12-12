@@ -328,9 +328,12 @@ def main():
         login = api_call(BASE_URL, USERNAME, PASSWORD)
     except HTTPError as exc:
         if exc.code == 407:
+            challenge = str(exc.headers.get("Proxy-Authenticate", "") if exc.headers else "")
+            scheme = challenge.split()[0] if challenge else "non indicato"
             raise SystemExit(
-                "Il runner GitHub riceve HTTP 407 (proxy authentication required) "
-                "dal server o dalla rete. Nessun aggiornamento è stato scritto."
+                f"Il runner GitHub riceve HTTP 407 (proxy authentication required; "
+                f"challenge: {scheme}) dal server o dalla rete. "
+                "Nessun aggiornamento è stato scritto."
             ) from exc
         raise SystemExit(f"Connessione al catalogo non riuscita (HTTP {exc.code}).") from exc
     if not isinstance(login, dict) or str((login.get("user_info") or {}).get("auth")) != "1":
