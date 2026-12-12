@@ -286,6 +286,11 @@ def refresh_kind(kind, cats_action, items_action, previous, key):
                     if not future.result():
                         unmatched += 1
                 except Exception as exc:  # noqa: BLE001
+                    if isinstance(exc, HTTPError) and exc.code == 407:
+                        raise SystemExit(
+                            "Il runner GitHub riceve HTTP 407 (proxy authentication required) "
+                            "durante la richiesta TMDB. Nessun aggiornamento è stato scritto."
+                        ) from exc
                     item["tmdbPending"] = True
                     failures.append(f"{item['id']}: {type(exc).__name__}")
     else:
@@ -319,7 +324,15 @@ def main():
     old_movies = load_previous(DATA / "movies.json")
     old_series = load_previous(DATA / "series.json")
 
-    login = api_call(BASE_URL, USERNAME, PASSWORD)
+    try:
+        login = api_call(BASE_URL, USERNAME, PASSWORD)
+    except HTTPError as exc:
+        if exc.code == 407:
+            raise SystemExit(
+                "Il runner GitHub riceve HTTP 407 (proxy authentication required) "
+                "dal server o dalla rete. Nessun aggiornamento è stato scritto."
+            ) from exc
+        raise SystemExit(f"Connessione al catalogo non riuscita (HTTP {exc.code}).") from exc
     if not isinstance(login, dict) or str((login.get("user_info") or {}).get("auth")) != "1":
         raise SystemExit("Accesso al catalogo rifiutato: controlla url e credenziali.")
 
