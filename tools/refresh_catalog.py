@@ -127,6 +127,7 @@ def compact_item(item, kind, categories, previous=None):
         "runtime": str(previous.get("runtime", "")),
         "overview": str(previous.get("overview", "")),
         "tmdbPending": bool(previous.get("tmdbPending", False)),
+        "tmdbChecked": bool(previous.get("tmdbChecked", False)),
         "ext": str(item.get("container_extension", "") or previous.get("ext", "")),
         "added": str(item.get("added", "") or previous.get("added", "")),
     }
@@ -179,11 +180,13 @@ def find_tmdb_id(item, key):
 def enrich_new_item(item, key):
     tmdb_id = item.get("tmdb") or find_tmdb_id(item, key)
     if not tmdb_id:
-        item["tmdbPending"] = True
+        item["tmdbPending"] = False
+        item["tmdbChecked"] = True
         return False
     item["tmdb"] = str(tmdb_id)
     apply_tmdb(item, tmdb_detail(item["t"], tmdb_id, key))
     item["tmdbPending"] = False
+    item["tmdbChecked"] = True
     return True
 
 
@@ -228,12 +231,31 @@ def write_json(path, value):
     temp.replace(path)
 
 
+def needs_tmdb_data(item):
+    return not str(item.get("genre") or "").strip()
+
+
+def select_tmdb_candidates(current, previous, limit):
+    new_or_retry = []
+    missing_existing = []
+    for item in current:
+        old = previous.get(str(item.get("id", "")))
+        if old is None or old.get("tmdbPending"):
+            new_or_retry.append(item)
+        elif not old.get("tmdbChecked") and needs_tmdb_data(item):
+            missing_existing.append(item)
+
+    # Backfill the most recently added catalog items first, without querying
+    # the whole historical catalogue in one workflow run.
+    missing_existing.sort(key=lambda item: str(item.get("added") or ""), reverse=True)
+    return new_or_retry + missing_existing[:max(0, limit)]
+
+
 def refresh_kind(kind, cats_action, items_action, previous, key):
     categories = category_map(api_call(BASE_URL, USERNAME, PASSWORD, cats_action))
     source = api_call(BASE_URL, USERNAME, PASSWORD, items_action)
     source = source if isinstance(source, list) else []
     current = []
-    new_items = []
     seen = set()
 
     for raw in source:
@@ -246,14 +268,16 @@ def refresh_kind(kind, cats_action, items_action, previous, key):
         old = previous.get(item_id)
         item = compact_item(raw, kind, categories, old)
         current.append(item)
-        if old is None or old.get("tmdbPending"):
-            new_items.append(item)
 
-    candidates = new_items
+    try:
+        missing_limit = max(0, int(os.environ.get("TMDB_ENRICH_LIMIT", "100")))
+    except ValueError:
+        missing_limit = 100
+    candidates = select_tmdb_candidates(current, previous, missing_limit)
     failures = []
     unmatched = 0
     if candidates:
-        print(f"{'Serie TV' if kind == 's' else 'Film'} nuove da arricchire: {len(candidates)}")
+        print(f"{'Serie TV' if kind == 's' else 'Film'} da arricchire (nuovi/tentativi + mancanti): {len(candidates)}")
         with ThreadPoolExecutor(max_workers=6) as pool:
             futures = {pool.submit(enrich_new_item, it, key): it for it in candidates}
             for future in as_completed(futures):
@@ -265,7 +289,7 @@ def refresh_kind(kind, cats_action, items_action, previous, key):
                     item["tmdbPending"] = True
                     failures.append(f"{item['id']}: {type(exc).__name__}")
     else:
-        print(f"{'Serie TV' if kind == 's' else 'Film'} nuove: 0")
+        print(f"{'Serie TV' if kind == 's' else 'Film'}: nessun dato TMDB mancante.")
 
     current.sort(key=lambda it: (it["cn"] or it["name"]).casefold())
     return current, failures, unmatched

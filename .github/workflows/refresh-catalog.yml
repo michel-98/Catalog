@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "0 6 1 * *"
   workflow_dispatch:
+    inputs:
+      tmdb_limit:
+        description: "Max existing incomplete titles per type to enrich in this run"
+        required: false
+        default: 10
+        type: number
 
 permissions:
   contents: write
@@ -25,9 +31,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Refresh titles and enrich new entries
+      - name: Refresh titles and enrich new or incomplete entries
         env:
           CREDENTIALS_JSON: ${{ secrets.CREDENTIALS_JSON }}
+          TMDB_ENRICH_LIMIT: ${{ inputs.tmdb_limit || '1000' }}
         run: python tools/refresh_catalog.py
 
       - name: Commit catalogue changes

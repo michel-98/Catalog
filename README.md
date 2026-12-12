@@ -7,9 +7,9 @@ Catalogo web statico e mobile-first per cercare film e serie TV. Non include can
 - Ricerca per titolo e filtri per tipo, paese, categoria, genere, anno, voto, qualità e lingua.
 - Vista griglia/lista e caricamento progressivo durante lo scorrimento.
 - Aggiornamento automatico mensile dei dati.
-- Arricchimento TMDB dei **nuovi** film e delle **nuove** serie che hanno un TMDB ID: generi, anno, voto TMDB, durata e descrizione.
+- Arricchimento TMDB dei **nuovi** film e delle **nuove** serie, più una quota limitata di titoli storici senza genere: generi, anno, voto TMDB, durata e descrizione.
 
-Le informazioni TMDB vengono richieste solo quando un titolo compare per la prima volta nel catalogo. I titoli già presenti conservano i dati di arricchimento precedenti; i titoli storici non arricchiti non vengono recuperati in blocco.
+Le informazioni TMDB vengono richieste per i nuovi titoli e per quelli senza genere che non sono già stati verificati. La workflow mensile limita il recupero dei titoli storici incompleti a 1.000 per tipo; tutte le nuove aggiunte e i tentativi falliti restano prioritari. In questo modo non viene interrogato l'intero catalogo a ogni esecuzione.
 
 ## Pubblicazione su GitHub Pages
 
@@ -17,7 +17,7 @@ In **Settings → Pages**, selezionare **Deploy from a branch**, il branch `main
 
 ## Aggiornamento automatico
 
-La workflow `.github/workflows/refresh-catalog.yml` parte il giorno 1 di ogni mese alle 06:00 UTC. Si può avviare anche da **Actions → Refresh catalogue → Run workflow**.
+La workflow `.github/workflows/refresh-catalog.yml` parte il giorno 1 di ogni mese alle 06:00 UTC. Si può avviare anche da **Actions → Refresh catalogue → Run workflow**; il parametro `tmdb_limit` limita il numero di titoli storici incompleti processati per tipo (default manuale: 10).
 
 Creare il repository secret `CREDENTIALS_JSON` in **Settings → Secrets and variables → Actions**. Il valore deve essere un JSON con URL base del server, credenziali e chiave TMDB:
 
