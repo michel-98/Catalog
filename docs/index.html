@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalogo Film & Serie TV</title>
+  <meta name="description" content="Catalogo personale di film e serie TV con filtri avanzati.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8M10 8l5 2.5-5 2.5V8z" fill="currentColor"/></svg>
+      </div>
+      <div>
+        <p class="eyebrow">Catalogo personale</p>
+        <h1>Film <span class="amp">&</span> Serie TV</h1>
+      </div>
+    </div>
+    <div class="header-meta">
+      <span class="meta-pill" id="metaGenerated" title="Data generazione catalogo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span id="metaDate">Caricamento…</span>
+      </span>
+      <a class="meta-pill meta-pill-link" href="https://github.com" id="repoLink" target="_blank" rel="noopener" style="display:none">Repo</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="filters" aria-label="Filtri" id="filtersPanel">
+      <div class="filters-head">
+        <div class="filters-head-left">
+          <h2>Filtri</h2>
+          <span class="filters-count" id="filtersCount" aria-live="polite"></span>
+        </div>
+        <div class="filters-head-actions">
+          <button class="btn-ghost" id="btnReset" type="button" title="Azzera tutti i filtri">Azzera</button>
+          <button class="btn-ghost btn-filters-toggle" id="btnToggleFilters" type="button" aria-expanded="true" aria-controls="filtersBody">
+            <span class="btn-toggle-label" id="btnToggleFiltersLabel">Nascondi</span>
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="filter-block filter-block-search">
+        <label class="field-label" for="q">Cerca titolo</label>
+        <div class="input-wrap">
+          <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input id="q" class="input" type="search" placeholder="Es. Breaking Bad, Matrix…" autocomplete="off" spellcheck="false">
+          <kbd class="kbd-hint" id="kbdHint">/</kbd>
+        </div>
+      </div>
+
+      <div class="filter-block filter-block-type">
+        <p class="field-label">Tipo</p>
+        <div class="segmented" role="radiogroup" aria-label="Tipo">
+          <label class="seg"><input type="radio" name="type" value="all" checked><span>Tutti</span></label>
+          <label class="seg"><input type="radio" name="type" value="movie"><span>Film</span></label>
+          <label class="seg"><input type="radio" name="type" value="series"><span>Serie TV</span></label>
+        </div>
+      </div>
+
+      <div class="filters-body" id="filtersBody">
+
+      <div class="filter-block">
+        <label class="field-label" for="country">Paese / lingua catalogo</label>
+        <select id="country" class="input select">
+          <option value="">Tutti</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="category">Categoria</label>
+        <select id="category" class="input select">
+          <option value="">Tutte le categorie</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="genre">Genere <span class="field-hint">(catalogo / TMDB)</span></label>
+        <select id="genre" class="input select">
+          <option value="">Tutti i generi</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <div class="field-label-row">
+          <label class="field-label" for="yearMin">Anno</label>
+          <span class="field-value" id="yearValue">Qualsiasi</span>
+        </div>
+        <div class="range-row">
+          <input id="yearMin" class="input input-sm" type="number" placeholder="Da" min="1900" max="2035">
+          <span class="range-sep">—</span>
+          <input id="yearMax" class="input input-sm" type="number" placeholder="A" min="1900" max="2035">
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <div class="field-label-row">
+          <label class="field-label" for="ratingMin">Voto minimo</label>
+          <span class="field-value" id="ratingValue">0+</span>
+        </div>
+        <input id="ratingMin" class="range" type="range" min="0" max="10" step="0.5" value="0">
+        <div class="range-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="quality">Qualità</label>
+        <select id="quality" class="input select">
+          <option value="">Qualsiasi</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="lang">Lingua</label>
+        <select id="lang" class="input select">
+          <option value="">Tutte</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="ext">Formato <span class="field-hint">(film)</span></label>
+        <select id="ext" class="input select">
+          <option value="">Tutti</option>
+        </select>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="addedFrom">Aggiunto <span class="field-hint">(film, da/a)</span></label>
+        <div class="range-row">
+          <input id="addedFrom" class="input input-sm" type="date">
+          <span class="range-sep">—</span>
+          <input id="addedTo" class="input input-sm" type="date">
+        </div>
+      </div>
+
+      <div class="filter-block">
+        <label class="field-label" for="sort">Ordina per</label>
+        <select id="sort" class="input select">
+          <option value="rating_desc">Voto (alto → basso)</option>
+          <option value="rating_asc">Voto (basso → alto)</option>
+          <option value="year_desc">Anno (recente → vecchio)</option>
+          <option value="year_asc">Anno (vecchio → recente)</option>
+          <option value="title_asc">Titolo (A → Z)</option>
+          <option value="added_desc">Aggiunto di recente (film)</option>
+          <option value="added_asc">Aggiunto meno recente (film)</option>
+        </select>
+      </div>
+
+      <div class="filter-block filter-toggles">
+        <label class="toggle"><input type="checkbox" id="onlyCover"><span class="toggle-ui"></span><span class="toggle-label">Solo con copertina</span></label>
+        <label class="toggle"><input type="checkbox" id="onlyVost"><span class="toggle-ui"></span><span class="toggle-label">Solo VOST / sub</span></label>
+        <label class="toggle"><input type="checkbox" id="onlyYear"><span class="toggle-ui"></span><span class="toggle-label">Solo con anno</span></label>
+        <label class="toggle"><input type="checkbox" id="onlyTmdb"><span class="toggle-ui"></span><span class="toggle-label">Solo con TMDB</span></label>
+        <label class="toggle"><input type="checkbox" id="hideNoRating"><span class="toggle-ui"></span><span class="toggle-label">Nascondi senza voto</span></label>
+      </div>
+
+      <p class="filters-note">I filtri si aggiornano in tempo reale. I canali live non sono inclusi.</p>
+      </div>
+    </aside>
+
+    <section class="results" aria-label="Risultati">
+      <div class="results-bar">
+        <div class="results-info">
+          <p class="results-count"><span id="countShown">0</span> <span class="results-count-label">risultati</span></p>
+          <p class="results-sub" id="countSub">su 0 titoli</p>
+        </div>
+        <div class="results-bar-right">
+          <div class="view-toggle" role="group" aria-label="Vista">
+            <button class="view-btn active" id="viewGrid" type="button" aria-pressed="true" title="Griglia">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.5"/></svg>
+            </button>
+            <button class="view-btn" id="viewList" type="button" aria-pressed="false" title="Lista">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-filters" id="activeFilters" aria-live="polite"></div>
+
+      <div id="grid" class="grid" aria-label="Catalogo" aria-busy="true">
+        <!-- cards injected by app.js -->
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8 11h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <h3>Nessun risultato</h3>
+        <p>Prova ad allentare i filtri o a cercare un titolo diverso.</p>
+        <button class="btn-primary" id="btnEmptyReset" type="button">Azzera filtri</button>
+      </div>
+
+      <div class="load-more-wrap">
+        <button class="btn-primary" id="btnMore" type="button" hidden>Mostra altri</button>
+        <p class="load-more-note" id="loadNote"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Catalogo personale di film e serie TV, aggiornato automaticamente.</p>
+    <p class="footer-muted">Le copertine sono caricate dalle fonti del catalogo.</p>
+    <p class="footer-muted">Questo prodotto utilizza l’API di TMDB, ma non è approvato né certificato da TMDB.</p>
+  </footer>
+
+  <noscript>
+    <div class="noscript">Questa pagina richiede JavaScript per caricare e filtrare il catalogo.</div>
+  </noscript>
+  <script src="app.js"></script>
+</body>
+</html>

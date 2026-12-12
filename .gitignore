@@ -1,0 +1,15 @@
+# Credentials and local/private data
+credentials.json
+credentials.txt
+.env
+
+# Local exports and caches
+build/
+cache/
+__pycache__/
+*.py[cod]
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
