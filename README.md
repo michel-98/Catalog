@@ -19,7 +19,7 @@ In **Settings → Pages**, selezionare **Deploy from a branch**, il branch `main
 
 La workflow `.github/workflows/refresh-catalog.yml` parte il giorno 1 di ogni mese alle 06:00 UTC. Si può avviare anche da **Actions → Refresh catalogue → Run workflow**; il parametro `tmdb_limit` limita il numero di titoli storici incompleti processati per tipo (default manuale: 10).
 
-La workflow usa un runner **self-hosted Windows x64** perché il server rifiuta le richieste dai runner GitHub ospitati. Registra il PC in **Settings → Actions → Runners → New self-hosted runner → Windows → x64**, seguendo i comandi mostrati da GitHub. Il PC deve essere acceso e il runner in stato **Idle** all'orario dell'esecuzione. Non condividere il token temporaneo di registrazione.
+La workflow usa un runner GitHub-hosted `ubuntu-latest`. Il provider del server deve consentire le connessioni dai runner GitHub Actions; se restituisce `HTTP 407`, l'aggiornamento si interrompe senza modificare il catalogo.
 
 Creare il repository secret `CREDENTIALS_JSON` in **Settings → Secrets and variables → Actions**. Il valore deve essere un JSON con URL base del server, credenziali e chiave TMDB:
 
