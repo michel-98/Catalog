@@ -25,6 +25,19 @@ powershell -ExecutionPolicy Bypass -File tools/register_windows_task.ps1
 
 L'attività parte il giorno 1 di ogni mese alle 06:00 e anche all'accesso Windows. All'accesso, lo script salta l'aggiornamento se l'ultimo completamento riuscito è avvenuto negli ultimi 30 giorni. Le credenziali sono conservate in `%LOCALAPPDATA%\CatalogRefresh\credentials.json`, fuori dalla repository; la cartella è esclusa dal versionamento. Il PC deve essere acceso e connesso a Internet.
 
+Prima di registrare le attività, crea `%LOCALAPPDATA%\CatalogRefresh\credentials.json` con questo formato:
+
+```json
+{
+  "url": "http://server.example/",
+  "code": "CODICE_ACCOUNT",
+  "psw": "PASSWORD_ACCOUNT",
+  "tmdb_key": "CHIAVE_TMDB"
+}
+```
+
+Il file deve restare locale e non va caricato su GitHub.
+
 L'attività recupera tutti i nuovi titoli e fino a 1.000 titoli storici incompleti per tipo a ogni esecuzione. Per avviare manualmente una prova con un batch piccolo:
 
 ```powershell
