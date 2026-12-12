@@ -161,6 +161,20 @@ function installPosterFallbacks(container) {
 
 function renderCurrent() {
   if (!state.room || !state.uid) return;
+  if (!state.room.preferencesLoaded) {
+    el.swipeStage.hidden = true;
+    el.deckEmpty.hidden = true;
+    renderMatches();
+    status(el.roomStatus, "Caricamento delle preferenze della stanza…");
+    return;
+  }
+  if (!state.room.preferences) {
+    el.swipeStage.hidden = true;
+    el.deckEmpty.hidden = true;
+    renderMatches();
+    status(el.roomStatus, "Questa è una stanza precedente senza preferenze. Esci e crea una nuova stanza.", true);
+    return;
+  }
   const ownVotes = state.room.userVotes?.[state.uid] || {};
   const deck = orderedItems();
   const selected = deck.find((item) => !Object.prototype.hasOwnProperty.call(ownVotes, item._key));
@@ -218,7 +232,7 @@ function stopRoomListeners() {
 
 function listenToRoom() {
   stopRoomListeners();
-  state.room = { members: {}, matches: {}, userVotes: {}, preferences: { type: "all", language: "all" } };
+  state.room = { members: {}, matches: {}, userVotes: {}, preferences: null, preferencesLoaded: false };
 
   const listen = (path, key, fallback = {}) => {
     state.unsubscribers.push(onValue(ref(state.db, roomPath(...path)), (snapshot) => {
@@ -227,7 +241,15 @@ function listenToRoom() {
     }, (error) => status(el.roomStatus, error.message || "Errore nel leggere la stanza.", true)));
   };
   listen(["members"], "members");
-  listen(["preferences"], "preferences");
+  state.unsubscribers.push(onValue(ref(state.db, roomPath("preferences")), (snapshot) => {
+    state.room.preferences = snapshot.val();
+    state.room.preferencesLoaded = true;
+    renderCurrent();
+  }, (error) => {
+    state.room.preferences = null;
+    state.room.preferencesLoaded = true;
+    status(el.roomStatus, error.message || "Non riesco a leggere le preferenze della stanza.", true);
+  }));
   state.unsubscribers.push(onValue(ref(state.db, roomPath("userVotes", state.uid)), (snapshot) => {
     state.room.userVotes = { [state.uid]: snapshot.val() || {} };
     renderCurrent();
