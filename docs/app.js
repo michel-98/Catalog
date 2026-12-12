@@ -156,7 +156,7 @@
       }
 
       if (q) {
-        const hay = (lower(it.name) + ' ' + lower(it.cn) + ' ' + lower(it.genre) + ' ' + lower(cleanCategory(it.cat))).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const hay = (lower(it.name) + ' ' + lower(it.cn) + ' ' + lower(it.genre) + ' ' + lower(it.director) + ' ' + lower(it.cast) + ' ' + lower(it.overview) + ' ' + lower(cleanCategory(it.cat))).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         const needle = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         if (!hay.includes(needle)) return false;
       }
@@ -253,6 +253,7 @@
 
     const metaParts = [];
     if (year) metaParts.push(`<span>${year}</span>`);
+    if (it.t === 'm' && norm(it.runtime)) metaParts.push(`<span>${esc(it.runtime)}</span>`);
     if (cat) metaParts.push(`<span>${esc(cat)}</span>`);
     const metaHtml = metaParts.join('<span class="dot" aria-hidden="true">·</span>');
 
@@ -260,7 +261,7 @@
     if (norm(it.q)) tags.push(`<span class="tag accent">${esc(it.q)}</span>`);
     if (norm(it.sub)) tags.push(`<span class="tag">${esc(it.sub)}</span>`);
     if (it.t === 'm' && norm(it.ext)) tags.push(`<span class="tag">${esc(it.ext.toUpperCase())}</span>`);
-    if (it.t === 's' && norm(it.genre)) {
+    if (norm(it.genre)) {
       const g = norm(it.genre).split(',').map(s => s.trim()).filter(Boolean).slice(0, 2);
       for (const gg of g) tags.push(`<span class="tag">${esc(gg)}</span>`);
     }
@@ -666,6 +667,8 @@
         tmdbRating: norm(it.tmdbRating),
         runtime: norm(it.runtime),
         overview: norm(it.overview),
+        director: norm(it.director),
+        cast: norm(it.cast),
         cover: norm(it.cover),
         tmdb: norm(it.tmdb),
         ext: norm(it.ext),

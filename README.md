@@ -54,6 +54,12 @@ Per eseguire un aggiornamento locale manualmente, impostare `CREDENTIALS_JSON` c
 python tools/refresh_catalog.py
 ```
 
+Per importare CSV già arricchiti, il convertitore usa solo `vod.csv` e `series.csv` e ignora eventuali dati live:
+
+```sh
+python tools/import_enriched_catalog.py --input-dir "percorso/della/cartella/catalog_export"
+```
+
 Per provare il sito localmente:
 
 ```sh
