@@ -70,7 +70,7 @@ Aprire `http://localhost:8000`.
 
 ## Serata insieme (solo piano gratuito)
 
-La pagina `docs/serata.html` usa **Firebase Realtime Database sul piano Spark** per le stanze e i voti. Chi crea la stanza sceglie film/serie e lingua del catalogo; la scelta viene condivisa con il secondo partecipante. Non usa SQL Connect, Cloud SQL, Cloud Functions o il piano Blaze. Il database conserva i voti separatamente per partecipante; le regole pubblicate in `firebase/database.rules.json` consentono di leggere solo i propri voti e di creare un match solo quando entrambi hanno votato sì.
+La pagina `docs/serata.html` usa **Firebase Realtime Database sul piano Spark** per le stanze e i voti. Chi crea la stanza sceglie film/serie e lingua del catalogo; la scelta viene condivisa con il secondo partecipante. Non usa SQL Connect, Cloud SQL, Cloud Functions o il piano Blaze. I voti per titolo restano privati; ogni partecipante aggiorna un profilo aggregato di generi e decenni che viene condiviso per ordinare i suggerimenti più affini a entrambi. Il match viene creato solo quando entrambi hanno votato sì sullo stesso titolo.
 
 Per attivarla:
 
